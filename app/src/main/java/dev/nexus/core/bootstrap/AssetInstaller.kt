@@ -52,7 +52,7 @@ class AssetInstaller(
                 completion.submit<Pair<String, Boolean>> {
                     val relativePath = "${hash.substring(0, 2)}/$hash"
                     val target = File(File(assetsDirectory, "objects"), relativePath)
-                    if (target.isFile && target.length() == size) {
+                    if (target.isFile && target.length() == size && sha1(target) == hash) {
                         hash to false
                     } else {
                         val artifact = DownloadArtifact(
@@ -79,6 +79,19 @@ class AssetInstaller(
             pool.shutdown()
         }
         return InstalledAssets(indexFile, total, downloaded)
+    }
+
+    private fun sha1(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-1")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(32 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun parseAssetIndex(file: File): Map<String, Long> {
