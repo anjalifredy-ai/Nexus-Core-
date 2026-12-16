@@ -88,6 +88,8 @@ class MojangManifestClient {
             mainClass = root.getString("mainClass"),
             assetIndexUrl = assetIndex?.optString("url")?.takeIf(String::isNotBlank),
             assetsId = root.optString("assets").takeIf(String::isNotBlank),
+            assetIndexSha1 = assetIndex?.optString("sha1")?.takeIf(String::isNotBlank),
+            assetIndexSize = assetIndex?.optLong("size")?.takeIf { it > 0L },
             javaMajorVersion = root.optJSONObject("javaVersion")?.optInt("majorVersion")?.takeIf { it > 0 },
             downloads = downloads,
             libraries = libraries
