@@ -154,6 +154,20 @@ class BootstrapPreparationTest {
         RuntimeClasspathBuilder().build(installed)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsTraversalInMinecraftVersionId() {
+        val root = Files.createTempDirectory("nexus-version-id").toFile()
+        VersionInstaller(MojangManifestClient(), root).installClient(
+            MinecraftVersion(
+                id = "../outside",
+                type = "release",
+                url = "https://example.com/version.json",
+                time = null,
+                releaseTime = null
+            )
+        )
+    }
+
     @Test
     fun buildsProcessArgumentVectorWithoutShellJoining() {
         val root = Files.createTempDirectory("nexus-command").toFile()
