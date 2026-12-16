@@ -93,7 +93,11 @@ class LibraryResolver(
         val artifact = coordinate[1]
         val version = coordinate[2]
         val classifier = coordinate.getOrNull(3)
-        if (listOf(group, artifact, version).any { it.isBlank() || it.contains("..") }) return null
+        val safeGroup = group.split('.').all { it.matches(Regex("[A-Za-z0-9_-]+")) }
+        val safeArtifact = artifact.matches(Regex("[A-Za-z0-9_.+-]+"))
+        val safeVersion = version.matches(Regex("[A-Za-z0-9_.+-]+"))
+        val safeClassifier = classifier == null || classifier.matches(Regex("[A-Za-z0-9_.+-]+"))
+        if (!safeGroup || !safeArtifact || !safeVersion || !safeClassifier) return null
 
         val relativePath = buildString {
             append(group.replace('.', '/'))
@@ -113,7 +117,10 @@ class LibraryResolver(
         }
         val base = library.repositoryUrl ?: "https://libraries.minecraft.net/"
         val normalizedBase = if (base.endsWith('/')) base else "$base/"
-        if (!normalizedBase.startsWith("https://")) return null
+        val parsedBase = runCatching { java.net.URI(normalizedBase) }.getOrNull()
+        if (parsedBase?.scheme != "https" || parsedBase.host.isNullOrBlank() ||
+            parsedBase.rawQuery != null || parsedBase.rawFragment != null
+        ) return null
         return DownloadArtifact(
             path = relativePath,
             url = normalizedBase + relativePath,
