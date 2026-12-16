@@ -59,16 +59,27 @@ class MojangManifestClient {
             val array = root.optJSONArray("libraries") ?: return@buildList
             for (i in 0 until array.length()) {
                 val item = array.getJSONObject(i)
-                val artifacts = item.optJSONObject("downloads")?.optJSONObject("artifact")
-                val artifactList = if (artifacts == null) emptyList() else listOf(
+                val downloads = item.optJSONObject("downloads")
+                val artifact = downloads?.optJSONObject("artifact")
+                val artifactList = if (artifact == null) emptyList() else listOf(
                     DownloadArtifact(
-                        path = artifacts.optString("path"),
-                        url = artifacts.getString("url"),
-                        sha1 = artifacts.optString("sha1").takeIf(String::isNotBlank),
-                        size = artifacts.optLong("size").takeIf { it > 0L }
+                        path = artifact.optString("path"),
+                        url = artifact.getString("url"),
+                        sha1 = artifact.optString("sha1").takeIf(String::isNotBlank),
+                        size = artifact.optLong("size").takeIf { it > 0L }
                     )
                 )
-                add(LibraryDescriptor(item.getString("name"), artifactList, emptyList()))
+                val rules = buildList {
+                    val ruleArray = item.optJSONArray("rules") ?: return@buildList
+                    for (ruleIndex in 0 until ruleArray.length()) {
+                        val rule = ruleArray.getJSONObject(ruleIndex)
+                        add(LibraryRule(
+                            action = rule.optString("action", "disallow"),
+                            osName = rule.optJSONObject("os")?.optString("name")?.takeIf(String::isNotBlank)
+                        ))
+                    }
+                }
+                add(LibraryDescriptor(item.getString("name"), artifactList, rules))
             }
         }
         val assetIndex = root.optJSONObject("assetIndex")
@@ -84,6 +95,7 @@ class MojangManifestClient {
     }
 
     private fun readText(address: String, maxBytes: Int): String {
+        require(address.startsWith("https://")) { "Only HTTPS metadata endpoints are allowed" }
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
