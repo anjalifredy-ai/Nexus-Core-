@@ -119,8 +119,59 @@ class MojangManifestClient {
             assetIndexSize = assetIndex?.optLong("size")?.takeIf { it > 0L },
             javaMajorVersion = root.optJSONObject("javaVersion")?.optInt("majorVersion")?.takeIf { it > 0 },
             downloads = clientDownloads,
-            libraries = libraries
+            libraries = libraries,
+            gameArguments = parseArguments(root.optJSONObject("arguments")?.optJSONArray("game")),
+            jvmArguments = parseArguments(root.optJSONObject("arguments")?.optJSONArray("jvm")),
+            legacyGameArguments = root.optString("minecraftArguments").takeIf(String::isNotBlank)
         )
+    }
+
+    private fun parseArguments(array: org.json.JSONArray?): List<VersionArgument> {
+        if (array == null) return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                when (val entry = array.get(index)) {
+                    is String -> add(VersionArgument(listOf(entry)))
+                    is org.json.JSONObject -> {
+                        val rules = buildList {
+                            val ruleArray = entry.optJSONArray("rules") ?: return@buildList
+                            for (ruleIndex in 0 until ruleArray.length()) {
+                                val rule = ruleArray.getJSONObject(ruleIndex)
+                                val os = rule.optJSONObject("os")
+                                val featuresJson = rule.optJSONObject("features")
+                                val features = buildMap {
+                                    if (featuresJson != null) {
+                                        val keys = featuresJson.keys()
+                                        while (keys.hasNext()) {
+                                            val key = keys.next()
+                                            put(key, featuresJson.optBoolean(key))
+                                        }
+                                    }
+                                }
+                                add(LibraryRule(
+                                    action = rule.optString("action", "disallow"),
+                                    osName = os?.optString("name")?.takeIf(String::isNotBlank),
+                                    osArch = os?.optString("arch")?.takeIf(String::isNotBlank),
+                                    osVersion = os?.optString("version")?.takeIf(String::isNotBlank),
+                                    features = features
+                                ))
+                            }
+                        }
+                        val value = entry.opt("value")
+                        val values = when (value) {
+                            is String -> listOf(value)
+                            is org.json.JSONArray -> buildList {
+                                for (i in 0 until value.length()) {
+                                    if (value.get(i) is String) add(value.getString(i))
+                                }
+                            }
+                            else -> emptyList()
+                        }
+                        if (values.isNotEmpty()) add(VersionArgument(values, rules))
+                    }
+                }
+            }
+        }
     }
 
     private fun JSONObject.toArtifact(path: String): DownloadArtifact = DownloadArtifact(
