@@ -36,7 +36,23 @@ data class GameVersionMetadata(
 data class LibraryDescriptor(
     val name: String,
     val downloads: List<DownloadArtifact>,
-    val rules: List<LibraryRule>
+    val rules: List<LibraryRule>,
+    val nativeClassifiers: Map<String, String> = emptyMap(),
+    val classifiers: Map<String, DownloadArtifact> = emptyMap(),
+    val repositoryUrl: String? = null
 )
 
-data class LibraryRule(val action: String, val osName: String?)
+data class LibraryRule(
+    val action: String,
+    val osName: String?,
+    val osArch: String? = null,
+    val osVersion: String? = null,
+    val features: Map<String, Boolean> = emptyMap()
+)
+
+data class LibraryEnvironment(
+    val osName: String,
+    val osArch: String,
+    val osVersion: String,
+    val features: Map<String, Boolean> = emptyMap()
+)
