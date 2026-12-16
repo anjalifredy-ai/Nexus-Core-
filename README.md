@@ -10,13 +10,16 @@ Nexus Core is an Android-native foundation for running Minecraft: Java Edition o
 - Engine lifecycle and device diagnostics.
 - Device ABI, memory and heap-budget detection.
 - Mojang version manifest and version metadata reader.
-- Client JAR installer with HTTPS-only downloads, bounded streaming, SHA-1/size verification and path traversal protection.
+- Client JAR and Mojang asset index/object installers with HTTPS-only downloads, bounded streaming, SHA-1/size verification and path traversal protection.
+- Parallel asset downloads with progress callbacks and reuse of existing size-matched objects.
+- Mojang Maven artifact parsing, ordered OS/architecture/version/feature rules and library artifact resolution.
+- Modern and legacy game argument parsing, rule evaluation and placeholder expansion.
 - Async version catalog and installer callbacks on Android's main thread.
 - GitHub Actions debug APK workflow.
 
 ## Runtime status
 
-**Minecraft Java Edition does not launch yet.** This repository now has the first bootstrap/download layer, but it is not yet a complete Minecraft-compatible runtime. Android's application JVM cannot simply load desktop LWJGL natives. A real launch requires a separate ARM64 Java runtime plus a working LWJGL/GLFW/OpenAL compatibility backend, OpenGL translation path, native extraction, complete Mojang library/asset resolution and tested launch arguments.
+**Minecraft Java Edition does not launch yet.** This repository now has the first bootstrap/download layer, but it is not yet a complete Minecraft-compatible runtime. Android's application JVM cannot simply load desktop LWJGL natives. A real launch requires a separate ARM64 Java runtime plus a working LWJGL/GLFW/OpenAL compatibility backend, OpenGL translation path, native extraction, complete Android-compatible native library resolution and tested launch arguments.
 
 No game JAR or proprietary game assets are bundled. The installer obtains the selected client artifact from Mojang metadata after the user chooses a version.
 
@@ -25,7 +28,7 @@ No game JAR or proprietary game assets are bundled. The installer obtains the se
 - `engine`: lifecycle and diagnostics.
 - `graphics`: Android EGL/OpenGL ES surface and input capture.
 - `runtime`: device capability profile; ARM64 game JVM backend is pending.
-- `bootstrap`: Mojang metadata, safe downloads, client installation and launch-plan model.
+- `bootstrap`: Mojang metadata, verified client/assets downloads, Maven library resolution, launch argument preparation and launch-plan model.
 - `compat`: planned LWJGL, GLFW, OpenAL and desktop OpenGL compatibility layer.
 
 ## Roadmap
@@ -35,12 +38,15 @@ No game JAR or proprietary game assets are bundled. The installer obtains the se
 - [x] Engine lifecycle, device profile and diagnostics.
 - [x] Mojang version manifest and version metadata parsing.
 - [x] Verified client JAR download foundation.
-- [ ] Full asset index/object downloader.
-- [ ] Complete library classifier, OS rule and native extraction resolver.
+- [x] Asset index/object downloader with parallel transfers and integrity checks.
+- [x] Mojang library artifact metadata and ordered rule resolver.
+- [x] Modern/legacy launch argument parsing and placeholder expansion.
+- [ ] Android-compatible native classifier mapping and extraction.
 - [ ] Integrate a reusable ARM64 Java runtime backend.
 - [ ] Integrate/test LWJGL Android compatibility and GL4ES renderer path.
 - [ ] Audio and keyboard/mouse/controller bridge.
-- [ ] Build launch arguments and boot an unmodified Minecraft Java client.
+- [x] Build launch arguments from Mojang version metadata.
+- [ ] Integrate the prepared launch plan with a real game JVM and boot an unmodified Minecraft Java client.
 - [ ] Device-aware frame pacing, resolution scaling and thermal profiles.
 
 ## Build
