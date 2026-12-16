@@ -14,6 +14,8 @@ class MojangManifestClient {
         private const val CONNECT_TIMEOUT_MS = 12_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_MANIFEST_BYTES = 8 * 1024 * 1024
+        private const val MAX_REDIRECTS = 5
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 
     fun fetchManifest(): VersionManifest {
@@ -229,8 +231,4 @@ class MojangManifestClient {
         error("Unable to fetch metadata after redirects")
     }
 
-    private companion object {
-        const val MAX_REDIRECTS = 5
-        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
-    }
 }
