@@ -32,6 +32,7 @@ class SafeDownloader(private val root: File) {
             setRequestProperty("User-Agent", "NexusCore/0.2 (Android)")
         }
         try {
+            check(connection.url.protocol.equals("https", ignoreCase = true)) { "HTTPS is required after redirects" }
             check(connection.responseCode in 200..299) { "Download failed: HTTP ${connection.responseCode}" }
             val expected = artifact.size
             if (expected != null) require(expected <= maxBytes) { "Artifact exceeds size limit" }
