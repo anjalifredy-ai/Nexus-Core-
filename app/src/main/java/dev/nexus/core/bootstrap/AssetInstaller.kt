@@ -49,7 +49,7 @@ class AssetInstaller(
         var downloaded = 0
         try {
             objects.forEach { (hash, size) ->
-                completion.submit<Pair<String, Boolean>> {
+                completion.submit(java.util.concurrent.Callable<Pair<String, Boolean>> {
                     val relativePath = "${hash.substring(0, 2)}/$hash"
                     val target = File(File(assetsDirectory, "objects"), relativePath)
                     if (target.isFile && target.length() == size && sha1(target) == hash) {
@@ -65,7 +65,7 @@ class AssetInstaller(
                             .download(artifact, maxOf(size, 1L))
                         hash to true
                     }
-                }
+                })
             }
             repeat(total) {
                 val (hash, wasDownloaded) = completion.take().get()
