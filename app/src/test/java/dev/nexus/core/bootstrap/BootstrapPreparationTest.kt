@@ -154,6 +154,71 @@ class BootstrapPreparationTest {
         RuntimeClasspathBuilder().build(installed)
     }
 
+    @Test
+    fun buildsProcessArgumentVectorWithoutShellJoining() {
+        val root = Files.createTempDirectory("nexus-command").toFile()
+        val java = File(root, "java").apply { writeText("runtime placeholder") }
+        val working = File(root, "game").apply { mkdirs() }
+        val jar = File(root, "client.jar").apply { writeText("jar") }
+        val plan = LaunchPlan(
+            versionId = "test",
+            mainClass = "net.minecraft.client.main.Main",
+            gameDirectory = working.canonicalPath,
+            assetsDirectory = File(root, "assets").apply { mkdirs() }.canonicalPath,
+            libraries = listOf(jar.absolutePath),
+            javaMajorVersion = 17,
+            maxHeapMb = 768,
+            gameArguments = listOf("--username", "Alex Smith", "--width", "854"),
+            jvmArguments = listOf("-Dfile.encoding=UTF-8")
+        )
+
+        val command = LaunchCommandBuilder().build(plan, java, working)
+
+        assertEquals(java.canonicalPath, command.executable)
+        assertEquals(working.canonicalPath, command.workingDirectory)
+        assertEquals(
+            listOf(
+                "-Dfile.encoding=UTF-8",
+                "-Xmx768M",
+                "-cp",
+                jar.canonicalPath,
+                "net.minecraft.client.main.Main",
+                "--username",
+                "Alex Smith",
+                "--width",
+                "854"
+            ),
+            command.arguments
+        )
+        assertEquals(java.canonicalPath, command.asArgumentVector().first())
+    }
+
+    @Test
+    fun preservesProvidedHeapAndClasspathArguments() {
+        val root = Files.createTempDirectory("nexus-command-existing").toFile()
+        val java = File(root, "java").apply { writeText("runtime placeholder") }
+        val working = File(root, "game").apply { mkdirs() }
+        val jar = File(root, "client.jar").apply { writeText("jar") }
+        val plan = LaunchPlan(
+            versionId = "test",
+            mainClass = "example.Main",
+            gameDirectory = working.canonicalPath,
+            assetsDirectory = root.canonicalPath,
+            libraries = listOf(jar.absolutePath),
+            javaMajorVersion = 17,
+            maxHeapMb = 512,
+            gameArguments = emptyList(),
+            jvmArguments = listOf("-Xmx384M", "-cp", "/custom/classpath")
+        )
+
+        val command = LaunchCommandBuilder().build(plan, java, working)
+
+        assertEquals(
+            listOf("-Xmx384M", "-cp", "/custom/classpath", "example.Main"),
+            command.arguments
+        )
+    }
+
     private fun metadata(
         gameArguments: List<VersionArgument> = emptyList(),
         libraries: List<LibraryDescriptor> = emptyList(),
