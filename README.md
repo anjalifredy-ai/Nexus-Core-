@@ -17,9 +17,10 @@ Nexus Core is an Android-native foundation for running Minecraft: Java Edition o
 - Validated JVM classpath assembly from installed client and library JARs (native archives excluded).
 - Launch-plan factory combining installed files, runtime environment, placeholders and device heap budget.
 - Process argument-vector builder that adds a bounded heap setting and validated JAR classpath without shell-string concatenation.
+- Direct process backend for an installed Android-compatible Java runtime, with runtime library environment, merged output capture and graceful termination.
 - Async version catalog and installer callbacks on Android's main thread.
 - GitHub Actions debug APK workflow.
-- JVM unit tests for launch argument rules, legacy tokenization, Maven coordinate validation, HTTPS redirect downgrade rejection, version-ID traversal rejection, classpath assembly, launch-plan creation and process argument construction.
+- JVM unit tests for launch argument rules, legacy tokenization, Maven coordinate validation, HTTPS redirect downgrade rejection, version-ID traversal rejection, classpath assembly, launch-plan creation, process argument construction and runtime process preparation.
 
 ## Runtime status
 
@@ -46,7 +47,8 @@ No game JAR or proprietary game assets are bundled. The installer obtains the se
 - [x] Mojang library artifact metadata and ordered rule resolver.
 - [x] Modern/legacy launch argument parsing and placeholder expansion.
 - [ ] Android-compatible native classifier mapping and extraction.
-- [ ] Integrate a reusable ARM64 Java runtime backend.
+- [x] Add the process lifecycle backend for an installed compatible Java runtime.
+- [ ] Integrate and package a reusable ARM64 Java runtime distribution.
 - [ ] Integrate/test LWJGL Android compatibility and GL4ES renderer path.
 - [ ] Audio and keyboard/mouse/controller bridge.
 - [x] Build launch arguments from Mojang version metadata.
