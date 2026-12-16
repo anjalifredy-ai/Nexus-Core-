@@ -16,6 +16,33 @@ class BootstrapPreparationTest {
     )
 
     @Test
+    fun acceptsSecureAbsoluteAndRelativeRedirects() {
+        assertEquals(
+            "https://cdn.example.com/game.jar",
+            HttpsRedirectPolicy.resolve("https://launcher.example.com/file", "https://cdn.example.com/game.jar")
+        )
+        assertEquals(
+            "https://launcher.example.com/releases/game.jar",
+            HttpsRedirectPolicy.resolve("https://launcher.example.com/releases/", "game.jar")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsHttpRedirectDowngrade() {
+        HttpsRedirectPolicy.resolve("https://launcher.example.com/file", "http://cdn.example.com/file")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsCredentialedDownloadUrls() {
+        HttpsRedirectPolicy.validate("https://user:pass@example.com/file")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonHttpsInitialUrls() {
+        HttpsRedirectPolicy.validate("http://example.com/file")
+    }
+
+    @Test
     fun resolvesModernArgumentsAndAppliesOrderedRules() {
         val metadata = metadata(
             gameArguments = listOf(
