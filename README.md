@@ -10,15 +10,16 @@ Nexus Core is an Android-native foundation for running Minecraft: Java Edition o
 - Engine lifecycle and device diagnostics.
 - Device ABI, memory and heap-budget detection.
 - Mojang version manifest and version metadata reader.
-- Client JAR and Mojang asset index/object installers with HTTPS-only downloads, manual HTTPS-preserving redirects, bounded streaming, SHA-1/size verification and path traversal protection.
+- Client JAR and Mojang asset index/object installers with HTTPS-only downloads, manual HTTPS-preserving redirects for both metadata and artifacts, bounded streaming, SHA-1/size verification and path traversal protection.
 - Parallel asset downloads with progress callbacks and reuse of existing size-matched objects.
 - Mojang Maven artifact parsing, ordered OS/architecture/version/feature rules and library artifact resolution.
 - Modern and legacy game argument parsing, rule evaluation and placeholder expansion.
 - Validated JVM classpath assembly from installed client and library JARs (native archives excluded).
 - Launch-plan factory combining installed files, runtime environment, placeholders and device heap budget.
+- Process argument-vector builder that adds a bounded heap setting and validated JAR classpath without shell-string concatenation.
 - Async version catalog and installer callbacks on Android's main thread.
 - GitHub Actions debug APK workflow.
-- JVM unit tests for launch argument rules, legacy tokenization, Maven coordinate validation, HTTPS redirect downgrade rejection, classpath assembly and launch-plan creation.
+- JVM unit tests for launch argument rules, legacy tokenization, Maven coordinate validation, HTTPS redirect downgrade rejection, version-ID traversal rejection, classpath assembly, launch-plan creation and process argument construction.
 
 ## Runtime status
 
@@ -50,6 +51,7 @@ No game JAR or proprietary game assets are bundled. The installer obtains the se
 - [ ] Audio and keyboard/mouse/controller bridge.
 - [x] Build launch arguments from Mojang version metadata.
 - [x] Assemble a validated client/library classpath and produce a launch-plan object.
+- [x] Build a process-ready Java argument vector without invoking a shell.
 - [x] Add JVM tests for bootstrap and launch-plan preparation.
 - [ ] Integrate the prepared launch plan with a real game JVM and boot an unmodified Minecraft Java client.
 - [ ] Device-aware frame pacing, resolution scaling and thermal profiles.
