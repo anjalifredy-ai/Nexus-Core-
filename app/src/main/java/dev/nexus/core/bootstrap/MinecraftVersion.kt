@@ -30,7 +30,10 @@ data class GameVersionMetadata(
     val assetIndexSize: Long?,
     val javaMajorVersion: Int?,
     val downloads: Map<String, DownloadArtifact>,
-    val libraries: List<LibraryDescriptor>
+    val libraries: List<LibraryDescriptor>,
+    val gameArguments: List<VersionArgument> = emptyList(),
+    val jvmArguments: List<VersionArgument> = emptyList(),
+    val legacyGameArguments: String? = null
 )
 
 data class LibraryDescriptor(
@@ -56,3 +59,5 @@ data class LibraryEnvironment(
     val osVersion: String,
     val features: Map<String, Boolean> = emptyMap()
 )
+
+data class VersionArgument(val values: List<String>, val rules: List<LibraryRule> = emptyList())
