@@ -2,37 +2,47 @@
 
 Nexus Core is an Android-native foundation for running Minecraft: Java Edition on ARM64 Android devices.
 
-## Current implementation (0.1.0)
+## Implemented foundation
 
-- Android application shell (Kotlin, minSdk 26).
-- OpenGL ES 2.0 context creation and continuous render loop.
+- Kotlin Android application (minSdk 26, Java 17 toolchain).
+- OpenGL ES 2.0 context and render loop.
 - Touch event capture foundation.
-- Engine lifecycle/state reporting.
-- Private runtime and Minecraft data directory initialization.
-- CI workflow that builds a debug APK.
+- Engine lifecycle and device diagnostics.
+- Device ABI, memory and heap-budget detection.
+- Mojang version manifest and version metadata reader.
+- Client JAR installer with HTTPS-only downloads, bounded streaming, SHA-1/size verification and path traversal protection.
+- Async version catalog and installer callbacks on Android's main thread.
+- GitHub Actions debug APK workflow.
 
-**This is the first engine foundation, not yet a Minecraft-compatible runtime.** A real Java Edition launch requires a compatible ARM64 Java runtime, desktop-LWJGL-to-Android window/input integration, OpenGL compatibility/translation (for example GL4ES where compatible), audio backend, native library extraction and a version-aware game bootstrapper. Those components are tracked below; the Android app's own JVM is not a substitute for the game's desktop Java runtime.
+## Runtime status
 
-## Architecture
+**Minecraft Java Edition does not launch yet.** This repository now has the first bootstrap/download layer, but it is not yet a complete Minecraft-compatible runtime. Android's application JVM cannot simply load desktop LWJGL natives. A real launch requires a separate ARM64 Java runtime plus a working LWJGL/GLFW/OpenAL compatibility backend, OpenGL translation path, native extraction, complete Mojang library/asset resolution and tested launch arguments.
 
-- `app/.../engine`: lifecycle and runtime directory ownership.
-- `app/.../graphics`: Android EGL/OpenGL ES surface and input capture.
-- Future `runtime`: ARM64 Java runtime provider and process bridge.
-- Future `compat`: LWJGL GLFW/OpenAL and desktop OpenGL compatibility.
-- Future `bootstrap`: version metadata, libraries, assets, natives and launch arguments.
+No game JAR or proprietary game assets are bundled. The installer obtains the selected client artifact from Mojang metadata after the user chooses a version.
+
+## Modules
+
+- `engine`: lifecycle and diagnostics.
+- `graphics`: Android EGL/OpenGL ES surface and input capture.
+- `runtime`: device capability profile; ARM64 game JVM backend is pending.
+- `bootstrap`: Mojang metadata, safe downloads, client installation and launch-plan model.
+- `compat`: planned LWJGL, GLFW, OpenAL and desktop OpenGL compatibility layer.
 
 ## Roadmap
 
-- [x] Android project and CI APK build.
+- [x] Android project and CI APK workflow.
 - [x] OpenGL ES surface initialization.
-- [x] Engine lifecycle and data directories.
-- [ ] Integrate a licensed/reusable ARM64 Java runtime backend.
-- [ ] Integrate LWJGL Android compatibility and GL4ES renderer path.
-- [ ] Implement Mojang version manifest, asset and library resolver.
-- [ ] Implement native extraction and classpath construction.
-- [ ] Launch and verify an unmodified Minecraft Java client.
-- [ ] Add device-aware performance profiles and telemetry.
+- [x] Engine lifecycle, device profile and diagnostics.
+- [x] Mojang version manifest and version metadata parsing.
+- [x] Verified client JAR download foundation.
+- [ ] Full asset index/object downloader.
+- [ ] Complete library classifier, OS rule and native extraction resolver.
+- [ ] Integrate a reusable ARM64 Java runtime backend.
+- [ ] Integrate/test LWJGL Android compatibility and GL4ES renderer path.
+- [ ] Audio and keyboard/mouse/controller bridge.
+- [ ] Build launch arguments and boot an unmodified Minecraft Java client.
+- [ ] Device-aware frame pacing, resolution scaling and thermal profiles.
 
 ## Build
 
-The GitHub Actions workflow builds `app-debug.apk` on every push to `main`.
+GitHub Actions builds `app-debug.apk` on pushes to `main`. The artifact is attached to the workflow run.
