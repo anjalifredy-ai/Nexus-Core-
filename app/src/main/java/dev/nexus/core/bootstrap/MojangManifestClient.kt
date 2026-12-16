@@ -40,7 +40,8 @@ class MojangManifestClient {
     }
 
     fun fetchVersionMetadata(version: MinecraftVersion): GameVersionMetadata {
-        val root = JSONObject(readText(version.url, MAX_MANIFEST_BYTES))
+        val metadataUrl = HttpsRedirectPolicy.validate(version.url)
+        val root = JSONObject(readText(metadataUrl, MAX_MANIFEST_BYTES))
         val downloadsJson = root.optJSONObject("downloads")
         val clientDownloads = buildMap {
             downloadsJson?.keys()?.forEach { key ->
@@ -182,37 +183,54 @@ class MojangManifestClient {
     )
 
     private fun readText(address: String, maxBytes: Int): String {
-        require(address.startsWith("https://")) { "Only HTTPS metadata endpoints are allowed" }
-        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "NexusCore/0.2 (Android)")
-            instanceFollowRedirects = true
-        }
-        try {
-            check(connection.url.protocol.equals("https", ignoreCase = true)) {
-                "HTTPS is required after metadata redirects"
+        var currentUrl = HttpsRedirectPolicy.validate(address)
+        repeat(MAX_REDIRECTS + 1) { redirectCount ->
+            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "NexusCore/0.2 (Android)")
+                setRequestProperty("Accept", "application/json")
             }
-            check(connection.responseCode in 200..299) {
-                "HTTP ${connection.responseCode} for $address"
-            }
-            val bytes = connection.inputStream.use { input ->
-                val output = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(16 * 1024)
-                var total = 0
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    check(total <= maxBytes) { "Response exceeds size limit" }
-                    output.write(buffer, 0, count)
+            try {
+                val responseCode = connection.responseCode
+                if (responseCode in REDIRECT_CODES) {
+                    val location = connection.getHeaderField("Location")
+                    check(redirectCount < MAX_REDIRECTS) { "Too many metadata redirects" }
+                    require(!location.isNullOrBlank()) { "Metadata redirect has no Location header" }
+                    currentUrl = HttpsRedirectPolicy.resolve(currentUrl, location)
+                    return@repeat
                 }
-                output.toByteArray()
+
+                check(responseCode in 200..299) {
+                    "HTTP $responseCode for metadata endpoint"
+                }
+                val declaredLength = connection.getHeaderFieldLong("Content-Length", -1L)
+                check(declaredLength <= maxBytes) { "Metadata response exceeds size limit" }
+                val bytes = connection.inputStream.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(16 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        check(total <= maxBytes) { "Metadata response exceeds size limit" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                return bytes.toString(Charsets.UTF_8)
+            } finally {
+                connection.disconnect()
             }
-            return bytes.toString(Charsets.UTF_8)
-        } finally {
-            connection.disconnect()
         }
+        error("Unable to fetch metadata after redirects")
+    }
+
+    private companion object {
+        const val MAX_REDIRECTS = 5
+        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 }
