@@ -26,6 +26,8 @@ data class GameVersionMetadata(
     val mainClass: String,
     val assetIndexUrl: String?,
     val assetsId: String?,
+    val assetIndexSha1: String?,
+    val assetIndexSize: Long?,
     val javaMajorVersion: Int?,
     val downloads: Map<String, DownloadArtifact>,
     val libraries: List<LibraryDescriptor>
