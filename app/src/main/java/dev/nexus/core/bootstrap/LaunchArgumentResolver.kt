@@ -36,7 +36,7 @@ class LaunchArgumentResolver {
     }
 
     private fun expand(value: String, placeholders: Map<String, String>): String {
-        val pattern = Regex("\\$\\{([^}]+)}")
+        val pattern = Regex("""\$\{([^}]+)}""")
         return pattern.replace(value) { match ->
             val key = match.groupValues[1]
             placeholders[key] ?: error("Missing launch placeholder: $key")
