@@ -106,7 +106,11 @@ class AssetInstaller(
             require(hash.matches(Regex("[a-f0-9]{40}"))) { "Invalid asset hash for $logicalName" }
             val size = entry.getLong("size")
             require(size >= 0L) { "Invalid asset size for $logicalName" }
-            result[hash] = maxOf(result[hash] ?: 0L, size)
+            val previousSize = result[hash]
+            require(previousSize == null || previousSize == size) {
+                "Conflicting sizes for asset hash $hash"
+            }
+            result[hash] = size
         }
         return result
     }
