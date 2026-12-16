@@ -11,6 +11,9 @@ class VersionInstaller(
     private val gameDirectory: File
 ) {
     fun installClient(version: MinecraftVersion): InstalledClient {
+        require(version.id.matches(Regex("[A-Za-z0-9._-]{1,128}")) && version.id != "." && version.id != "..") {
+            "Invalid Minecraft version id"
+        }
         val metadata = client.fetchVersionMetadata(version)
         val clientArtifact = metadata.downloads["client"]
             ?: error("Version ${version.id} does not publish a client artifact")
