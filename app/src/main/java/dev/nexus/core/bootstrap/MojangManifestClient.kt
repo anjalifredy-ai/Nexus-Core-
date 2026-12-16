@@ -23,15 +23,13 @@ class MojangManifestClient {
             val array = json.getJSONArray("versions")
             for (i in 0 until array.length()) {
                 val item = array.getJSONObject(i)
-                add(
-                    MinecraftVersion(
-                        id = item.getString("id"),
-                        type = item.optString("type", "unknown"),
-                        url = item.getString("url"),
-                        time = item.optString("time").takeIf(String::isNotBlank),
-                        releaseTime = item.optString("releaseTime").takeIf(String::isNotBlank)
-                    )
-                )
+                add(MinecraftVersion(
+                    id = item.getString("id"),
+                    type = item.optString("type", "unknown"),
+                    url = item.getString("url"),
+                    time = item.optString("time").takeIf(String::isNotBlank),
+                    releaseTime = item.optString("releaseTime").takeIf(String::isNotBlank)
+                ))
             }
         }
         return VersionManifest(
@@ -44,42 +42,71 @@ class MojangManifestClient {
     fun fetchVersionMetadata(version: MinecraftVersion): GameVersionMetadata {
         val root = JSONObject(readText(version.url, MAX_MANIFEST_BYTES))
         val downloadsJson = root.optJSONObject("downloads")
-        val downloads = buildMap {
+        val clientDownloads = buildMap {
             downloadsJson?.keys()?.forEach { key ->
                 val item = downloadsJson.optJSONObject(key) ?: return@forEach
-                put(key, DownloadArtifact(
-                    path = key,
-                    url = item.getString("url"),
-                    sha1 = item.optString("sha1").takeIf(String::isNotBlank),
-                    size = item.optLong("size").takeIf { it > 0L }
-                ))
+                put(key, item.toArtifact(key))
             }
         }
         val libraries = buildList {
             val array = root.optJSONArray("libraries") ?: return@buildList
             for (i in 0 until array.length()) {
                 val item = array.getJSONObject(i)
-                val downloads = item.optJSONObject("downloads")
-                val artifact = downloads?.optJSONObject("artifact")
-                val artifactList = if (artifact == null) emptyList() else listOf(
-                    DownloadArtifact(
-                        path = artifact.optString("path"),
-                        url = artifact.getString("url"),
-                        sha1 = artifact.optString("sha1").takeIf(String::isNotBlank),
-                        size = artifact.optLong("size").takeIf { it > 0L }
-                    )
-                )
+                val libraryDownloads = item.optJSONObject("downloads")
+                val artifacts = libraryDownloads?.optJSONObject("artifact")
+                    ?.let { listOf(it.toArtifact(it.optString("path"))) }
+                    ?: emptyList()
+                val classifiers = buildMap {
+                    val classifierJson = libraryDownloads?.optJSONObject("classifiers")
+                        ?: return@buildMap
+                    val keys = classifierJson.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val artifact = classifierJson.optJSONObject(key) ?: continue
+                        put(key, artifact.toArtifact(artifact.optString("path")))
+                    }
+                }
+                val natives = buildMap {
+                    val nativeJson = item.optJSONObject("natives") ?: return@buildMap
+                    val keys = nativeJson.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = nativeJson.optString(key)
+                        if (value.isNotBlank()) put(key, value)
+                    }
+                }
                 val rules = buildList {
                     val ruleArray = item.optJSONArray("rules") ?: return@buildList
-                    for (ruleIndex in 0 until ruleArray.length()) {
-                        val rule = ruleArray.getJSONObject(ruleIndex)
+                    for (index in 0 until ruleArray.length()) {
+                        val rule = ruleArray.getJSONObject(index)
+                        val os = rule.optJSONObject("os")
+                        val featuresJson = rule.optJSONObject("features")
+                        val features = buildMap {
+                            if (featuresJson != null) {
+                                val keys = featuresJson.keys()
+                                while (keys.hasNext()) {
+                                    val key = keys.next()
+                                    put(key, featuresJson.optBoolean(key))
+                                }
+                            }
+                        }
                         add(LibraryRule(
                             action = rule.optString("action", "disallow"),
-                            osName = rule.optJSONObject("os")?.optString("name")?.takeIf(String::isNotBlank)
+                            osName = os?.optString("name")?.takeIf(String::isNotBlank),
+                            osArch = os?.optString("arch")?.takeIf(String::isNotBlank),
+                            osVersion = os?.optString("version")?.takeIf(String::isNotBlank),
+                            features = features
                         ))
                     }
                 }
-                add(LibraryDescriptor(item.getString("name"), artifactList, rules))
+                add(LibraryDescriptor(
+                    name = item.getString("name"),
+                    downloads = artifacts,
+                    rules = rules,
+                    nativeClassifiers = natives,
+                    classifiers = classifiers,
+                    repositoryUrl = item.optString("url").takeIf(String::isNotBlank)
+                ))
             }
         }
         val assetIndex = root.optJSONObject("assetIndex")
@@ -91,10 +118,17 @@ class MojangManifestClient {
             assetIndexSha1 = assetIndex?.optString("sha1")?.takeIf(String::isNotBlank),
             assetIndexSize = assetIndex?.optLong("size")?.takeIf { it > 0L },
             javaMajorVersion = root.optJSONObject("javaVersion")?.optInt("majorVersion")?.takeIf { it > 0 },
-            downloads = downloads,
+            downloads = clientDownloads,
             libraries = libraries
         )
     }
+
+    private fun JSONObject.toArtifact(path: String): DownloadArtifact = DownloadArtifact(
+        path = path,
+        url = getString("url"),
+        sha1 = optString("sha1").takeIf(String::isNotBlank),
+        size = optLong("size").takeIf { it > 0L }
+    )
 
     private fun readText(address: String, maxBytes: Int): String {
         require(address.startsWith("https://")) { "Only HTTPS metadata endpoints are allowed" }
@@ -106,7 +140,12 @@ class MojangManifestClient {
             instanceFollowRedirects = true
         }
         try {
-            check(connection.responseCode in 200..299) { "HTTP ${connection.responseCode} for $address" }
+            check(connection.url.protocol.equals("https", ignoreCase = true)) {
+                "HTTPS is required after metadata redirects"
+            }
+            check(connection.responseCode in 200..299) {
+                "HTTP ${connection.responseCode} for $address"
+            }
             val bytes = connection.inputStream.use { input ->
                 val output = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(16 * 1024)
