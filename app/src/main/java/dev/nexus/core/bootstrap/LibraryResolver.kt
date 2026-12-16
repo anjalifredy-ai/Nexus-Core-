@@ -35,7 +35,7 @@ class LibraryResolver(
     fun install(
         metadata: GameVersionMetadata,
         environment: LibraryEnvironment,
-        onProgress: (completed: Int, total: Int, coordinate: String) -> Unit = {}
+        onProgress: (completed: Int, total: Int, coordinate: String) -> Unit = { _, _, _ -> }
     ): List<File> {
         val resolved = resolve(metadata, environment)
         return resolved.mapIndexed { index, library ->
