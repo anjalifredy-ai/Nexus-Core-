@@ -1,0 +1,40 @@
+package dev.nexus.core.bootstrap
+
+data class MinecraftVersion(
+    val id: String,
+    val type: String,
+    val url: String,
+    val time: String?,
+    val releaseTime: String?
+)
+
+data class VersionManifest(
+    val latestRelease: String?,
+    val latestSnapshot: String?,
+    val versions: List<MinecraftVersion>
+)
+
+data class DownloadArtifact(
+    val path: String,
+    val url: String,
+    val sha1: String?,
+    val size: Long?
+)
+
+data class GameVersionMetadata(
+    val id: String,
+    val mainClass: String,
+    val assetIndexUrl: String?,
+    val assetsId: String?,
+    val javaMajorVersion: Int?,
+    val downloads: Map<String, DownloadArtifact>,
+    val libraries: List<LibraryDescriptor>
+)
+
+data class LibraryDescriptor(
+    val name: String,
+    val downloads: List<DownloadArtifact>,
+    val rules: List<LibraryRule>
+)
+
+data class LibraryRule(val action: String, val osName: String?)
