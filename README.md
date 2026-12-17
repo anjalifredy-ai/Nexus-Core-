@@ -6,9 +6,9 @@ Nexus Core is an Android Java Edition runtime project targeting ARM64 Android de
 
 The repository pins the Android Java-game engine implementation from [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) at revision `39baabb80d1c57ef0a45caec62a09c1292e0da16` in `engine/mojolauncher`.
 
-That source includes the Android Java runtime integration, JNI process bridge, GLFW and SDL window/input backends, renderer selection, and native compatibility code. It is included as an LGPL-3.0 Git submodule; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+That source includes Android Java runtime integration, JNI process support, GLFW and SDL window/input backends, renderer selection, and native compatibility code. It is included as an LGPL-3.0 Git submodule; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Clone or initialize the complete engine source with:
+Initialize the complete source tree with:
 
 ```bash
 git submodule update --init --recursive
@@ -16,11 +16,9 @@ git submodule update --init --recursive
 
 ## Nexus bootstrap foundation
 
-The original Kotlin module remains responsible for the Nexus-side bootstrap work:
-
 - Mojang version manifest and version metadata reader.
 - HTTPS-only downloads with redirect downgrade protection, bounded streaming, SHA-1/size verification and path traversal protection.
-- Parallel asset downloads with progress callbacks and reuse of verified objects.
+- Parallel asset downloads with progress callbacks and verified-object reuse.
 - Mojang Maven artifact parsing and ordered OS/architecture/version/feature rules.
 - Modern and legacy game argument parsing, rule evaluation and placeholder expansion.
 - Validated JVM classpath assembly and launch-plan generation.
@@ -28,18 +26,31 @@ The original Kotlin module remains responsible for the Nexus-side bootstrap work
 - Process lifecycle backend for an installed Android-compatible Java runtime.
 - JVM unit tests for bootstrap, classpath, launch-plan and process preparation.
 
-## Integration status
+## Native engine integration
 
-The upstream Android engine source is now pinned and checked out recursively by CI. CI compiles its Java sources and runs the Nexus bootstrap unit tests. APK packaging is intentionally disabled while engine integration continues.
+The Nexus Android app now configures the upstream MojoLauncher CMake project directly and targets `arm64-v8a`. This brings the upstream JNI runtime bridge, GLFW Android backend, SDL3 video/audio backend and AWT compatibility native targets into the Nexus native build graph.
 
-The Nexus Kotlin bootstrap is not yet wired to the upstream game runtime, and Minecraft has not yet been verified launching from the Nexus application. The next integration work is to connect version installation, runtime selection, launch arguments, renderer setup, native library resolution, and the game surface to the Android engine lifecycle.
+The Gradle validation workflow compiles:
+1. Upstream Android engine Java sources.
+2. Nexus ARM64 native libraries through CMake/NDK.
+3. Nexus bootstrap JVM unit tests.
+
+This validation deliberately does not assemble or upload an APK.
+
+## Current limitations
+
+The upstream native build being wired into Nexus is not the same as a complete playable game integration. The Kotlin bootstrap is not yet connected to the upstream JavaRunner/GameActivity lifecycle, signed JRE installation, native library extraction, or renderer initialization. Minecraft has not yet been verified launching from the Nexus application.
 
 No Minecraft client JARs or proprietary game assets are bundled. The selected client and assets are obtained from Mojang metadata at install time.
 
-## Validation
+## Next integration milestones
 
-GitHub Actions:
-- Checks out the pinned engine and its nested native dependencies.
-- Compiles the Android engine Java sources.
-- Runs the Nexus bootstrap JVM unit tests.
-- Does not assemble or upload an APK.
+- [x] Pin and recursively fetch the LGPL Android Java engine source.
+- [x] Compile upstream Android engine Java sources in CI.
+- [x] Configure the ARM64 Android native engine build in the Nexus app.
+- [ ] Verify all JNI/native targets compile successfully in CI.
+- [ ] Integrate signed ARM64 JRE download and extraction.
+- [ ] Bridge Nexus launch plans to the upstream JVM launcher.
+- [ ] Connect GLFW/SDL input, audio and renderer lifecycle to the Nexus game surface.
+- [ ] Boot and test an unmodified Minecraft Java client on an ARM64 Android device.
+
