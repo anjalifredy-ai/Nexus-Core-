@@ -80,7 +80,10 @@ class RunningRuntimeProcess internal constructor(
 ) {
     fun isAlive(): Boolean = process.isAlive
 
-    fun processId(): Long = runCatching { process.pid() }.getOrDefault(-1L)
+    /** Android's Process API does not expose pid() consistently; use reflection when available. */
+    fun processId(): Long = runCatching {
+        (Process::class.java.getMethod("pid").invoke(process) as? Number)?.toLong() ?: -1L
+    }.getOrDefault(-1L)
 
     fun terminate(timeout: Long = 2, unit: TimeUnit = TimeUnit.SECONDS): Boolean {
         if (!process.isAlive) return true
