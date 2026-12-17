@@ -1,63 +1,45 @@
 # Nexus Core
 
-Nexus Core is an Android-native foundation for running Minecraft: Java Edition on ARM64 Android devices.
+Nexus Core is an Android Java Edition runtime project targeting ARM64 Android devices.
 
-## Implemented foundation
+## Engine source
 
-- Kotlin Android application (minSdk 26, Java 17 toolchain).
-- OpenGL ES 2.0 context and render loop.
-- Touch event capture foundation.
-- Engine lifecycle and device diagnostics.
-- Device ABI, memory and heap-budget detection.
+The repository pins the Android Java-game engine implementation from [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) at revision `39baabb80d1c57ef0a45caec62a09c1292e0da16` in `engine/mojolauncher`.
+
+That source includes the Android Java runtime integration, JNI process bridge, GLFW and SDL window/input backends, renderer selection, and native compatibility code. It is included as an LGPL-3.0 Git submodule; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Clone or initialize the complete engine source with:
+
+```bash
+git submodule update --init --recursive
+```
+
+## Nexus bootstrap foundation
+
+The original Kotlin module remains responsible for the Nexus-side bootstrap work:
+
 - Mojang version manifest and version metadata reader.
-- Client JAR and Mojang asset index/object installers with HTTPS-only downloads, manual HTTPS-preserving redirects for both metadata and artifacts, bounded streaming, SHA-1/size verification and path traversal protection.
-- Parallel asset downloads with progress callbacks and reuse of existing size-matched objects.
-- Mojang Maven artifact parsing, ordered OS/architecture/version/feature rules and library artifact resolution.
+- HTTPS-only downloads with redirect downgrade protection, bounded streaming, SHA-1/size verification and path traversal protection.
+- Parallel asset downloads with progress callbacks and reuse of verified objects.
+- Mojang Maven artifact parsing and ordered OS/architecture/version/feature rules.
 - Modern and legacy game argument parsing, rule evaluation and placeholder expansion.
-- Validated JVM classpath assembly from installed client and library JARs (native archives excluded).
-- Launch-plan factory combining installed files, runtime environment, placeholders and device heap budget.
-- Process argument-vector builder that adds a bounded heap setting and validated JAR classpath without shell-string concatenation.
-- Direct process backend for an installed Android-compatible Java runtime, with runtime library environment, merged output capture and graceful termination.
-- Async version catalog and installer callbacks on Android's main thread.
-- GitHub Actions debug APK workflow.
-- JVM unit tests for launch argument rules, legacy tokenization, Maven coordinate validation, HTTPS redirect downgrade rejection, version-ID traversal rejection, classpath assembly, launch-plan creation, process argument construction and runtime process preparation.
+- Validated JVM classpath assembly and launch-plan generation.
+- Device ABI, memory and heap-budget detection.
+- Process lifecycle backend for an installed Android-compatible Java runtime.
+- JVM unit tests for bootstrap, classpath, launch-plan and process preparation.
 
-## Runtime status
+## Integration status
 
-**Minecraft Java Edition does not launch yet.** This repository now has the first bootstrap/download layer, but it is not yet a complete Minecraft-compatible runtime. Android's application JVM cannot simply load desktop LWJGL natives. A real launch requires a separate ARM64 Java runtime plus a working LWJGL/GLFW/OpenAL compatibility backend, OpenGL translation path, native extraction, complete Android-compatible native library resolution and tested launch arguments.
+The upstream Android engine source is now pinned and checked out recursively by CI. CI compiles its Java sources and runs the Nexus bootstrap unit tests. APK packaging is intentionally disabled while engine integration continues.
 
-No game JAR or proprietary game assets are bundled. The installer obtains the selected client artifact from Mojang metadata after the user chooses a version.
+The Nexus Kotlin bootstrap is not yet wired to the upstream game runtime, and Minecraft has not yet been verified launching from the Nexus application. The next integration work is to connect version installation, runtime selection, launch arguments, renderer setup, native library resolution, and the game surface to the Android engine lifecycle.
 
-## Modules
+No Minecraft client JARs or proprietary game assets are bundled. The selected client and assets are obtained from Mojang metadata at install time.
 
-- `engine`: lifecycle and diagnostics.
-- `graphics`: Android EGL/OpenGL ES surface and input capture.
-- `runtime`: device capability profile; ARM64 game JVM backend is pending.
-- `bootstrap`: Mojang metadata, verified client/assets downloads, Maven library resolution, launch argument preparation and launch-plan model.
-- `compat`: planned LWJGL, GLFW, OpenAL and desktop OpenGL compatibility layer.
+## Validation
 
-## Roadmap
-
-- [x] Android project and CI APK workflow.
-- [x] OpenGL ES surface initialization.
-- [x] Engine lifecycle, device profile and diagnostics.
-- [x] Mojang version manifest and version metadata parsing.
-- [x] Verified client JAR download foundation.
-- [x] Asset index/object downloader with parallel transfers and integrity checks.
-- [x] Mojang library artifact metadata and ordered rule resolver.
-- [x] Modern/legacy launch argument parsing and placeholder expansion.
-- [ ] Android-compatible native classifier mapping and extraction.
-- [x] Add the process lifecycle backend for an installed compatible Java runtime.
-- [ ] Integrate and package a reusable ARM64 Java runtime distribution.
-- [ ] Integrate/test LWJGL Android compatibility and GL4ES renderer path.
-- [ ] Audio and keyboard/mouse/controller bridge.
-- [x] Build launch arguments from Mojang version metadata.
-- [x] Assemble a validated client/library classpath and produce a launch-plan object.
-- [x] Build a process-ready Java argument vector without invoking a shell.
-- [x] Add JVM tests for bootstrap and launch-plan preparation.
-- [ ] Integrate the prepared launch plan with a real game JVM and boot an unmodified Minecraft Java client.
-- [ ] Device-aware frame pacing, resolution scaling and thermal profiles.
-
-## Build
-
-GitHub Actions builds `app-debug.apk` on pushes to `main`. The artifact is attached to the workflow run.
+GitHub Actions:
+- Checks out the pinned engine and its nested native dependencies.
+- Compiles the Android engine Java sources.
+- Runs the Nexus bootstrap JVM unit tests.
+- Does not assemble or upload an APK.
