@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Verify Android engine and native source
+        run: |
+          test -f engine/mojolauncher/app_mojo/src/main/jni/CMakeLists.txt
+          test -f engine/mojolauncher/app_mojo/src/main/java/git/artdeell/mojo/utils/jre/JavaRunner.java
+          git submodule status --recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,5 +33,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Run core unit tests
+      - name: Run Nexus bootstrap unit tests
         run: gradle --no-daemon testDebugUnitTest
