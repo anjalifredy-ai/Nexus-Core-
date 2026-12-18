@@ -5,10 +5,7 @@ import android.os.Looper
 import java.io.File
 import java.util.concurrent.Executors
 
-/**
- * Async boundary between Android UI and network/bootstrap operations.
- * All callbacks are delivered on the main thread.
- */
+/** Async boundary between Android UI and Mojang bootstrap operations. */
 class VersionCatalogRepository(gameDirectory: File) {
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "Nexus-Bootstrap").apply { isDaemon = true }
@@ -31,7 +28,25 @@ class VersionCatalogRepository(gameDirectory: File) {
         }
     }
 
+    fun installGameFiles(
+        version: MinecraftVersion,
+        onProgress: (String) -> Unit,
+        callback: (Result<InstalledGameVersion>) -> Unit
+    ) {
+        worker.execute {
+            val result = runCatching {
+                val installed = installer.installClientAndAssets(version) { progress ->
+                    main.post {
+                        onProgress("Downloading game assets: ${progress.completed}/${progress.total}")
+                    }
+                }
+                installed
+            }
+            main.post { callback(result) }
+        }
+    }
+
     fun close() {
-        worker.shutdown()
+        worker.shutdownNow()
     }
 }
