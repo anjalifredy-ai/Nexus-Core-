@@ -49,7 +49,8 @@ No Minecraft client JARs or proprietary game assets are bundled. The selected cl
 - [x] Compile upstream Android engine Java sources in CI.
 - [x] Configure the ARM64 Android native engine build in the Nexus app.
 - [ ] Verify all JNI/native targets compile successfully in CI.
-- [ ] Integrate signed ARM64 JRE download and extraction.
+- [x] Implement signed ARM64 JRE download, signature verification and safe extraction.
+- [x] Expose asynchronous runtime installation through the engine lifecycle controller.
 - [ ] Bridge Nexus launch plans to the upstream JVM launcher.
 - [ ] Connect GLFW/SDL input, audio and renderer lifecycle to the Nexus game surface.
 - [ ] Boot and test an unmodified Minecraft Java client on an ARM64 Android device.

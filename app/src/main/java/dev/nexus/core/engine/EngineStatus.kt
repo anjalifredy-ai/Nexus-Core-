@@ -1,7 +1,7 @@
 package dev.nexus.core.engine
 
 enum class EnginePhase {
-    IDLE, INITIALIZING, READY, STARTING_GAME, RUNNING, STOPPING, FAILED
+    IDLE, INITIALIZING, READY, INSTALLING_RUNTIME, STARTING_GAME, RUNNING, STOPPING, FAILED
 }
 
 data class EngineStatus(

@@ -62,4 +62,8 @@ class MainActivity : Activity(), EngineListener {
 
     override fun onResume() { super.onResume(); if (::glView.isInitialized) glView.onResume() }
     override fun onPause() { if (::glView.isInitialized) glView.onPause(); super.onPause() }
+    override fun onDestroy() {
+        if (::engine.isInitialized) engine.close()
+        super.onDestroy()
+    }
 }
