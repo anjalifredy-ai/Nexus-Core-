@@ -1,5 +1,6 @@
 package dev.nexus.core.runtime
 
+import android.content.Context
 import android.system.Os
 import dev.nexus.core.bootstrap.HttpsRedirectPolicy
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -206,7 +207,17 @@ class AndroidRuntimeInstaller(
                 } else {
                     check(entry.isFile) { "Unsupported runtime archive entry: ${entry.name}" }
                     output.parentFile?.let { check(it.mkdirs() || it.isDirectory) }
-                    FileOutputStream(output).use { out -> tar.copyTo(out, 64 * 1024) }
+                    FileOutputStream(output).use { out ->
+                        val buffer = ByteArray(64 * 1024)
+                        var remaining = entry.size
+                        while (remaining > 0) {
+                            val read = tar.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                            check(read > 0) { "Truncated runtime archive entry: \${entry.name}" }
+                            out.write(buffer, 0, read)
+                            remaining -= read
+                        }
+                        out.fd.sync()
+                    }
                     if (entry.mode and 0b001001001 != 0) output.setExecutable(true, false)
                 }
             }
@@ -230,6 +241,22 @@ class AndroidRuntimeInstaller(
     }
 
     companion object {
+        fun fromAssets(context: Context): AndroidRuntimeInstaller {
+            val cache = File(context.cacheDir, "nexus-runtime")
+            check(cache.mkdirs() || cache.isDirectory) { "Cannot create runtime cache" }
+            val certificate = File(cache, "mojolauncher-cert.pem")
+            if (!certificate.isFile) {
+                context.assets.open("cert.pem").use { input ->
+                    FileOutputStream(certificate).use { output -> input.copyTo(output) }
+                }
+            }
+            return AndroidRuntimeInstaller(
+                File(context.filesDir, "runtime"),
+                cache,
+                certificate
+            )
+        }
+
         const val RUNTIME_BASE_URL = "https://mojolauncher.github.io/jre-download/"
         private const val MAX_MANIFEST_BYTES = 256 * 1024
         private const val MAX_ARCHIVE_BYTES = 768L * 1024L * 1024L
