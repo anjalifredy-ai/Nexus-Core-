@@ -225,7 +225,7 @@ class AndroidRuntimeInstaller(
     }
 
     private fun parseJavaMajor(release: String): Int {
-        val value = Regex("""JAVA_VERSION="([^"]+)"""").find(release)?.groupValues?.get(1)
+        val value = Regex("JAVA_VERSION=\\\"([^\\\"]+)\\\"").find(release)?.groupValues?.get(1)
             ?: error("Runtime release metadata is missing JAVA_VERSION")
         val parts = value.split('.')
         return if (parts.first() == "1") parts.getOrNull(1)?.toIntOrNull()
