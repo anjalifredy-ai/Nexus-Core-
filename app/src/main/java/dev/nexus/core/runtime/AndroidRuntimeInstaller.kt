@@ -212,7 +212,7 @@ class AndroidRuntimeInstaller(
                         var remaining = entry.size
                         while (remaining > 0) {
                             val read = tar.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-                            check(read > 0) { "Truncated runtime archive entry: \${entry.name}" }
+                            check(read > 0) { "Truncated runtime archive entry: ${entry.name}" }
                             out.write(buffer, 0, read)
                             remaining -= read
                         }
